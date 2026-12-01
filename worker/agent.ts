@@ -146,7 +146,7 @@ function scriptedSummary(s: AgentSession, notes: string[]): string {
   const q = s.routing.queue
   return (
     `${p.name} is short: ${p.openOrderQty.toLocaleString()} cs ordered against ${p.availableNow.toLocaleString()} available (${Math.round(p.fillRate * 100)}% fill). ` +
-    `Under ${s.config.customer.name}'s rules the plan leaves ${p.marketsAtRiskAfter} markets short of the run, versus ${p.marketsAtRiskBefore} if nothing ships, with about ${p.demandAtRiskCases.toLocaleString()} cs of sales at risk. ` +
+    `Under ${s.config.customer.name}'s rules the plan leaves ${p.marketsAtRiskAfter} markets short of the run, versus ${p.marketsAtRiskBefore} if nothing ships or transfers, with about ${p.demandAtRiskCases.toLocaleString()} cs of sales at risk. ` +
     `${s.routing.autoExecute.length} lines can execute now; ${q.length} item${q.length === 1 ? '' : 's'} wait${q.length === 1 ? 's' : ''} for approval. ` +
     (notes.length ? `Drafted notes to ${notes.join(' and ')}.` : 'No notes drafted: every backordered line is waiting for approval.')
   )

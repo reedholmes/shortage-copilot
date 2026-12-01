@@ -29,8 +29,11 @@ import type { Draft, NoteStyle } from './note'
 
 const world = worldJson as World
 
-/** Bump this when the agent prompt or tools change, so saved runs are redone. */
-export const AGENT_VERSION = 'v1'
+/**
+ * Bump this when the data or text a tool returns changes, so saved runs are redone.
+ * (Config, prompt and tool definition changes are already part of the saved-run key.)
+ */
+export const AGENT_VERSION = 'v2'
 
 /** Only real shortage events can be run (whether a SKU is short doesn't depend on the customer). */
 export const SHORT_SKUS = world.skus.filter((s) => planSku(world, s.id, settingsFromConfig(CUSTOMERS[0])).summary.isShort).map((s) => s.id)

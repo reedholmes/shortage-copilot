@@ -120,7 +120,7 @@ export default function AllocationView(props: Props) {
           <span>Markets out before supply</span>
           <strong className={s.marketsAtRiskAfter ? 'red-text' : 'green-text'}>{s.isShort ? s.marketsAtRiskAfter : 0}</strong>
           <small>
-            {s.isShort ? `${s.marketsAtRiskBefore} if nothing ships` : 'Not short'}{' '}
+            {s.isShort ? `${s.marketsAtRiskBefore} if nothing ships or transfers` : 'Not short'}{' '}
             {delta(s.marketsAtRiskAfter, recommended.summary.marketsAtRiskAfter, true)}
           </small>
         </div>

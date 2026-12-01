@@ -20,7 +20,7 @@ import { settingsFromConfig } from '../src/engine/customerConfig'
 import { buildNoteFacts } from '../src/engine/noteFacts'
 import type { NoteFacts } from '../src/engine/noteFacts'
 import type { NoteDraft, TraceStep, TraceTable } from '../src/engine/agentTypes'
-import type { Plan, World } from '../src/engine/types'
+import type { AccountLine, Plan, World } from '../src/engine/types'
 
 export type NoteStyle = { tone: string; signOff: string }
 /** Drafts one note. Supplied by the caller so tests can run without the AI. */
@@ -185,21 +185,51 @@ export class AgentSession {
 
   private daysOnHand() {
     const s = this.plan.summary
-    const atRisk = this.lines().filter((l) => l.orderQty > 0 && !l.dataIssues.length && l.coverBefore < s.daysToRun)
+    const transfers = this.plan.transfers.length
+    // Two different measures, never to be given the same label:
+    //  - no transfers: the Overview headline (marketsAtRiskBefore). Stock already there plus inbound.
+    //  - with suggested transfers (coverBefore): total stock only. It ignores when a transfer arrives.
+    const coverNoTransfers = (l: AccountLine) => (l.effOnHand + l.inboundBeforeRun) / l.avgDaily
+    // Like the headline, flags cover only markets with an open order and clean data, so they add up to the totals.
+    const counted = (l: AccountLine) => s.isShort && l.orderQty > 0 && !l.dataIssues.length
+    const outNoTransfers = (l: AccountLine) => counted(l) && coverNoTransfers(l) < s.daysToRun
+    const shortWithTransfers = (l: AccountLine) => counted(l) && l.coverBefore < s.daysToRun
+    const shortCount = this.lines().filter(shortWithTransfers).length
     return {
       content: JSON.stringify({
         days_until_run: s.daysToRun,
         safety_buffer_days: s.bufferDays,
+        markets_out_if_nothing_ships_or_transfers: s.marketsAtRiskBefore,
+        ...(transfers && {
+          suggested_transfers: transfers,
+          suggested_transfers_need_approval: this.config.approval.transfers,
+          markets_without_enough_total_stock_counting_suggested_transfers: shortCount,
+          transfer_measure_accounts_for_arrival_times: false,
+        }),
         markets: this.lines().map((l) => ({
           market: l.marketId,
           days_on_hand: r0(l.dohToday),
-          days_of_cover_before_plant_supply: r0(l.coverBefore),
-          runs_out_before_run_if_nothing_ships: l.coverBefore < s.daysToRun,
+          days_of_cover_no_transfers: r0(coverNoTransfers(l)),
+          out_if_nothing_ships_or_transfers: outNoTransfers(l),
+          ...(transfers && {
+            days_of_cover_with_suggested_transfers: r0(l.coverBefore),
+            not_enough_total_stock_counting_suggested_transfers: shortWithTransfers(l),
+          }),
         })),
       }),
       step: {
-        summary: `${atRisk.length} ordering markets would run out before the run lands in ${s.daysToRun} days if nothing ships.`,
-        table: table(['Market', 'Days on hand', 'Cover to run'], [...this.lines()].sort((a, b) => a.coverBefore - b.coverBefore).map((l) => [label(l), r0(l.dohToday), r0(l.coverBefore)])),
+        summary:
+          `${s.marketsAtRiskBefore} ordering markets would run out before the next available supply in ${s.daysToRun} days if nothing ships or transfers.` +
+          (transfers
+            ? ` Counting the ${transfers} suggested transfer${transfers > 1 ? 's' : ''}${this.config.approval.transfers ? ' (not yet approved)' : ''}, ` +
+              `${shortCount} still wouldn't have enough total stock to last ${s.daysToRun} days. This doesn't account for transfer arrival times.`
+            : ''),
+        table: table(
+          ['Market', 'Days on hand', 'Days of cover, no transfers', ...(transfers ? ['Days of cover, with suggested transfers'] : [])],
+          [...this.lines()]
+            .sort((a, b) => coverNoTransfers(a) - coverNoTransfers(b))
+            .map((l) => [label(l), r0(l.dohToday), r0(coverNoTransfers(l)), ...(transfers ? [r0(l.coverBefore)] : [])]),
+        ),
       },
     }
   }
@@ -219,7 +249,7 @@ export class AgentSession {
         },
         outcome: {
           markets_out_before_run_with_plan: s.marketsAtRiskAfter,
-          markets_out_if_nothing_ships: s.marketsAtRiskBefore,
+          markets_out_if_nothing_ships_or_transfers: s.marketsAtRiskBefore,
           sales_at_risk_cases: s.demandAtRiskCases,
           backordered_cases: s.backorderQty,
         },
@@ -240,7 +270,7 @@ export class AgentSession {
       }),
       step: {
         summary:
-          `Plan: ${s.marketsAtRiskAfter} markets out before the run (vs ${s.marketsAtRiskBefore} if nothing ships), ${s.demandAtRiskCases.toLocaleString()} cs sales at risk. ` +
+          `Plan: ${s.marketsAtRiskAfter} markets out before the run (vs ${s.marketsAtRiskBefore} if nothing ships or transfers),${s.demandAtRiskCases.toLocaleString()} cs sales at risk. ` +
           `${this.routing.autoExecute.length} lines auto-execute, ${this.routing.queue.length} items need approval` +
           (p.transfers.length ? `, ${p.transfers.length} transfer${p.transfers.length > 1 ? 's' : ''} suggested.` : '.'),
         table: table(

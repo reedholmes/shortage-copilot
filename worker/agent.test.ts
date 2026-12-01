@@ -57,6 +57,34 @@ describe('Agent tools', () => {
     expect(r.step.isError).toBe(true)
     expect(r.step.summary).toMatch(/waiting for human approval/)
   })
+  it('calc_days_on_hand: both counts are labeled, match the headline, and equal the per-market flags', async () => {
+    const expected: Record<string, [number, number | undefined]> = {
+      // [if nothing ships or transfers, counting suggested transfers (only when there are any)]
+      'acme_beverage AGS-750': [13, 11],
+      'acme_beverage NSB-750': [12, undefined],
+      'acme_beverage HRB-750': [20, undefined],
+      'bluestone_spirits AGS-750': [13, undefined],
+      'bluestone_spirits NSB-750': [12, undefined],
+      'bluestone_spirits HRB-750': [20, undefined],
+    }
+    for (const [key, [noTransfers, withTransfers]] of Object.entries(expected)) {
+      const [customerId, sku] = key.split(' ')
+      const s = new AgentSession(world, getCustomer(customerId), sku, templateDraft)
+      const r = await s.execute('calc_days_on_hand', { sku_id: sku, reason: 'x' })
+      const data = JSON.parse(r.content)
+      const flagged = (flag: string) => data.markets.filter((m: Record<string, unknown>) => m[flag] === true).length
+
+      expect(s.plan.summary.marketsAtRiskBefore, key).toBe(noTransfers)
+      expect(data.markets_out_if_nothing_ships_or_transfers, key).toBe(noTransfers)
+      expect(flagged('out_if_nothing_ships_or_transfers'), key).toBe(noTransfers)
+      expect(r.step.summary, key).toContain(`${noTransfers} ordering markets would run out`)
+
+      expect(data.markets_without_enough_total_stock_counting_suggested_transfers, key).toBe(withTransfers)
+      expect(flagged('not_enough_total_stock_counting_suggested_transfers'), key).toBe(withTransfers ?? 0)
+      if (withTransfers === undefined) expect(r.step.summary, key).not.toContain('suggested transfer')
+      else expect(r.step.summary, key).toContain(`2 suggested transfers (not yet approved), ${withTransfers} still wouldn't have enough total stock`)
+    }
+  })
   it('the approval queue is the routing code\'s, not something the model can edit', () => {
     const s = session()
     expect(s.routing).toEqual(routeApprovals(s.plan, ACME))

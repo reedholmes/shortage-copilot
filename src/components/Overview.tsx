@@ -25,7 +25,7 @@ export default function Overview({ world, settings, onRunAgent, onOpenAllocation
         <h2>
           {short.length} of {summaries.length} SKUs short
         </h2>
-        <p>Markets that run out before the next available supply, without and with the plan.</p>
+        <p>Markets that run out before the next available supply: if nothing ships or transfers → with the plan.</p>
       </div>
 
       <div className="cards">
