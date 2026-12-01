@@ -127,7 +127,7 @@ export async function scriptedRun(session: AgentSession, emit: (step: TraceStep)
   await run('get_inventory', { sku_id: sku, reason: 'Start with what is on hand to ship now and when the next run lands.' })
   await run('get_forecast', { sku_id: sku, reason: "Get each market's daily demand so stock can be turned into days of cover." })
   await run('get_open_orders', { sku_id: sku, reason: 'Confirm orders really exceed supply before allocating anything.' })
-  await run('calc_days_on_hand', { sku_id: sku, reason: 'Find which markets would run out before the run if nothing ships.' })
+  await run('calc_days_on_hand', { sku_id: sku, reason: 'Find which markets would run out before the next available supply.' })
   await run('propose_allocation', { sku_id: sku, reason: "Apply the customer's configured rules to get the recommended plan and approvals." })
 
   const auto = new Set(session.routing.autoExecute)
