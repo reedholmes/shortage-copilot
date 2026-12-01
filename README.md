@@ -37,7 +37,7 @@ The contract rule (fair share) costs about 7 times the sales at risk on tequila.
 
 ## Tested before it ships
 
-[15 shortage scenarios](evals/scenarios), each with the answer worked out by hand and signed off by a planner before the engine ever ran it. `npm run evals` prints the [scorecard](evals/scorecard.md) and fails if anything breaks.
+[15 shortage scenarios](evals/scenarios). Claude worked out the expected answers from the rules before the first engine run, and strengthened one scenario after a deliberate break test. A planner then reviewed and signed off on the final set. `npm run evals` prints the [scorecard](evals/scorecard.md) and fails if anything breaks.
 
 | Type | Scenarios | What they cover |
 |---|---|---|
