@@ -36,6 +36,22 @@ export interface Routing {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
+/**
+ * The full approval rule in plain English, for the screen and the README.
+ * Keep it in step with routeApprovals below. Limits and on/off switches come from the
+ * customer config. The run-out condition and the bad-data check are fixed in code.
+ */
+export function describeApproval(config: CustomerConfig): string {
+  const rules = config.approval
+  const checks = [
+    ...(rules.priorityAccounts ? ['a priority account getting less than its order'] : []),
+    `fill under ${pct(rules.fillRateBelow)} if the market still runs out before the next available supply`,
+    `any line shipping over ${rules.lineOverCases} cs`,
+    ...(rules.transfers ? [`any transfer${config.transfers.enabled ? '' : ' (transfers are off)'}`] : []),
+  ]
+  return `During a shortage: ${checks.join('; ')}. Always: bad data.`
+}
+
 export function routeApprovals(plan: Plan, config: CustomerConfig): Routing {
   const rules = config.approval
   const short = plan.summary.isShort

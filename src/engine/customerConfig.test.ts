@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import acmeJson from '../../config/customer_acme_beverage.json'
 import { DEFAULT_SETTINGS, planSku } from './allocation'
+import { describeApproval } from './approvals'
 import { CUSTOMERS, loadConfig, settingsFromConfig } from './customerConfig'
 import type { PriorityType, Settings, World } from './types'
 
@@ -116,6 +117,23 @@ describe('Config-driven rules', () => {
     const w = world([{ id: 'L', dist: 'D1', rate: 10, doh: 200, order: 0 }, { id: 'S', dist: 'D1', rate: 10, doh: 3, order: 300 }], 50)
     expect(planSku(w, 'A', DEFAULT_SETTINGS).transfers.length).toBe(1)
     expect(planSku(w, 'A', withRules({ transfersEnabled: false })).transfers.length).toBe(0)
+  })
+})
+
+describe('Approval rule wording', () => {
+  it('states the full rule, with limits and switches from the config', () => {
+    const [acme, bluestone] = CUSTOMERS
+    expect(describeApproval(acme)).toBe(
+      'During a shortage: a priority account getting less than its order; fill under 50% if the market still runs out before the next available supply; any line shipping over 200 cs; any transfer. Always: bad data.',
+    )
+    expect(describeApproval(bluestone)).toBe(
+      'During a shortage: a priority account getting less than its order; fill under 60% if the market still runs out before the next available supply; any line shipping over 150 cs; any transfer (transfers are off). Always: bad data.',
+    )
+    // Different limits, with the priority and transfer checks switched off (on a copy).
+    const changed = { ...acme, approval: { priorityAccounts: false, transfers: false, fillRateBelow: 0.35, lineOverCases: 90 } }
+    expect(describeApproval(changed)).toBe(
+      'During a shortage: fill under 35% if the market still runs out before the next available supply; any line shipping over 90 cs. Always: bad data.',
+    )
   })
 })
 

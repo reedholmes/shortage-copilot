@@ -22,6 +22,7 @@ Each customer's operating rules live in a config file, not in code: [`customer_a
 | Priority accounts | Only if about to stock out | Always first, full order |
 | Minimum cover past the run | 7 days | 14 days |
 | Intracompany transfers | On | Off (state rules) |
+| Approval | During a shortage: a priority account getting less than its order; fill under 50% if the market still runs out before the next available supply; any line shipping over 200 cs; any transfer. Always: bad data. | During a shortage: a priority account getting less than its order; fill under 60% if the market still runs out before the next available supply; any line shipping over 150 cs; any transfer (transfers are off). Always: bad data. |
 | Email tone | Direct and practical | Formal and courteous |
 
 | Shortage | Markets out before next supply (Acme vs Bluestone) | Sales at risk, cases (Acme vs Bluestone) |
@@ -67,7 +68,7 @@ Claude (Opus 5.5) works the shortage with six read-only tools: `get_inventory`, 
 | Guardrail | How |
 |---|---|
 | The AI can't change a quantity | No tool accepts one. Every number comes from the tested engine |
-| A person approves the hard calls | After the agent finishes, code routes to the queue: priority accounts shorted, deep cuts to markets that still run out, oversized lines, every transfer, any bad data |
+| A person approves the hard calls | After the agent finishes, code routes to the queue. During a shortage: a priority account getting less than its order, fill under the customer's limit if the market still runs out before the next available supply, any line shipping over the customer's case limit, any transfer. Always: bad data. Limits vary by customer |
 | No email on an undecided line | Notes are drafted only for lines that execute on their own |
 | Bad data isn't guessed at | A market with negative on hand is set aside and flagged; everyone else is still allocated |
 | Cost stays small | About $0.13 per live run. Each customer and shortage runs live once, then replays free. Rate limits and a daily cap |
@@ -107,7 +108,8 @@ flowchart TB
 | Piece | Choice | Why |
 |---|---|---|
 | Front end | React + Vite + TypeScript | The engine runs in the browser too, so overrides recalculate instantly |
-| Allocation engine | Plain TypeScript, Vitest (79 tests) | Readable, testable, shared by browser and server |
+| Allocation engine | Plain TypeScript | Readable, testable, shared by browser and server |
+| Tests | Vitest | 81 tests across the engine, settings and server code |
 | Agent | Claude Opus 5.5, manual tool loop, streamed to the screen | Every step visible as it happens |
 | Server | One Cloudflare Worker | Free tier, keeps the API key off the client |
 | Storage | Cloudflare KV | Saved runs, drafts and counters. No database needed |

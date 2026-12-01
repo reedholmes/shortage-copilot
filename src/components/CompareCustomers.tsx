@@ -5,10 +5,11 @@
  */
 import { useState } from 'react'
 import { planSku } from '../engine/allocation'
+import { describeApproval } from '../engine/approvals'
 import { CUSTOMERS, settingsFromConfig } from '../engine/customerConfig'
 import type { CustomerConfig } from '../engine/customerConfig'
 import type { World } from '../engine/types'
-import { RULE_LABEL, n, pct } from '../ui/format'
+import { RULE_LABEL, n } from '../ui/format'
 
 interface Props {
   world: World
@@ -25,7 +26,7 @@ const RULES: { label: string; get: (c: CustomerConfig) => string }[] = [
   { label: 'Minimum cover past the run', get: (c) => `${c.safetyBuffer.minimumDaysPastRun} days` },
   { label: 'Hold covered markets', get: (c) => (c.allocation.holdMarketsCoveredPastRun ? 'Yes' : 'No') },
   { label: 'Intracompany transfers', get: (c) => (c.transfers.enabled ? 'On' : 'Off') },
-  { label: 'Approval', get: (c) => `Fill under ${pct(c.approval.fillRateBelow)}, over ${n(c.approval.lineOverCases)} cs` },
+  { label: 'Approval', get: describeApproval },
   { label: 'Email tone', get: (c) => c.customerEmail.tone },
 ]
 const TOP = 8
