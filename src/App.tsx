@@ -31,8 +31,11 @@ const TABS: { id: Exclude<Tab, 'note'>; label: string }[] = [
 
 export default function App() {
   const [tab, setTabState] = useState<Tab>('overview')
+  /** One-time signal: the Overview's "Run agent" button was clicked, so start on arrival. */
+  const [startAgent, setStartAgent] = useState(false)
   const setTab = (t: Tab) => {
     setTabState(t)
+    setStartAgent(false) // any other navigation drops an unused start signal
     window.scrollTo(0, 0) // each screen starts at the top
   }
   const [showHow, setShowHow] = useState(false)
@@ -47,6 +50,7 @@ export default function App() {
   // Switching customer starts clean: their own forecast default, no overrides.
   const setCustomerId = (id: string) => {
     setCustomerIdState(id)
+    setStartAgent(false) // a pending start was for the previous customer
     setNearWeight(getCustomer(id).forecast.depletionWeightWeek1)
     setOverridesBySku({})
     setNoteMarketId(null)
@@ -104,7 +108,10 @@ export default function App() {
           <Overview
             world={world}
             settings={settings}
-            onRunAgent={(id) => open(id, 'agent')}
+            onRunAgent={(id) => {
+              open(id, 'agent')
+              setStartAgent(true) // after open(), which clears it
+            }}
             onOpenAllocation={(id) => open(id, 'allocation')}
           />
         )}
@@ -114,6 +121,8 @@ export default function App() {
             customerId={customerId}
             skuId={skuId}
             setSkuId={setSkuId}
+            startOnArrival={startAgent}
+            onStarted={() => setStartAgent(false)}
             onOpenAllocation={() => setTab('allocation')}
           />
         )}

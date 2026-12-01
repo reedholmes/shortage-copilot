@@ -37,9 +37,8 @@ await page.goto(BASE, { waitUntil: 'networkidle' })
 await page.getByRole('heading', { name: /SKUs short/ }).waitFor()
 await snap('Three SKUs are short. On tequila, the plan cuts markets out of stock from 13 to 2.', 3200)
 
-// 2. The agent investigates (tequila, Acme's rules)
+// 2. The agent investigates (tequila, Acme's rules). The Overview button starts the run.
 await page.locator('.card.short', { hasText: 'Agave Sol' }).getByRole('button', { name: /Run agent/ }).click()
-await page.getByRole('button', { name: /Run the agent/ }).click()
 await page.locator('.trace-step').nth(3).waitFor()
 await snap('The agent investigates: inventory, demand, open orders and days on hand.', 2600)
 await page.locator('.briefing').waitFor({ timeout: 90_000 })

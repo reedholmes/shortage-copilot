@@ -19,6 +19,10 @@ interface Props {
   customerId: string
   skuId: string
   setSkuId: (id: string) => void
+  /** True only when the user arrived from the Overview's "Run agent" button. */
+  startOnArrival: boolean
+  /** Called as that run starts, so the signal is used only once. */
+  onStarted: () => void
   onOpenAllocation: () => void
 }
 
@@ -37,7 +41,7 @@ const REASON: Record<RunFallbackReason, string> = {
 }
 const PACE_MS = 450
 
-export default function AgentRun({ world, customerId, skuId, setSkuId, onOpenAllocation }: Props) {
+export default function AgentRun({ world, customerId, skuId, setSkuId, startOnArrival, onStarted, onOpenAllocation }: Props) {
   const customer = getCustomer(customerId)
   const settings = settingsFromConfig(customer)
   const shortSkus = world.skus.filter((s) => planSku(world, s.id, settings).summary.isShort)
@@ -116,6 +120,20 @@ export default function AgentRun({ world, customerId, skuId, setSkuId, onOpenAll
     }
   }
 
+  // Start once when arriving from the Overview. The short delay lets the reset above finish first,
+  // and the cleanup cancels the start if React repeats its setup (development only) or the user
+  // leaves straight away. Without it, one click could send two (paid) runs.
+  useEffect(() => {
+    if (!startOnArrival) return
+    const timer = setTimeout(() => {
+      onStarted()
+      void run()
+    }, 0)
+    return () => clearTimeout(timer)
+    // Only the signal may start a run, not a later change of customer or shortage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startOnArrival])
+
   const queue = final?.routing.queue ?? []
   const decided = queue.filter((q) => decisions[q.id]).length
   const approved = queue.filter((q) => decisions[q.id] === 'approved').length
@@ -132,7 +150,7 @@ export default function AgentRun({ world, customerId, skuId, setSkuId, onOpenAll
       <div className="toolbar">
         <label className="field">
           <span>Shortage</span>
-          <select value={activeSku} onChange={(e) => setSkuId(e.target.value)} disabled={status === 'running'}>
+          <select value={activeSku} onChange={(e) => setSkuId(e.target.value)} disabled={status === 'running' || startOnArrival}>
             {shortSkus.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -140,8 +158,9 @@ export default function AgentRun({ world, customerId, skuId, setSkuId, onOpenAll
             ))}
           </select>
         </label>
-        <button className="primary run-btn" onClick={run} disabled={status === 'running'}>
-          {status === 'running' ? 'Working…' : status === 'done' ? '↻ Run again' : '▶ Run the agent'}
+        {/* Also locked while an automatic start is pending, so a quick click can't send a second run. */}
+        <button className="primary run-btn" onClick={run} disabled={status === 'running' || startOnArrival}>
+          {status === 'running' || startOnArrival ? 'Working…' : status === 'done' ? '↻ Run again' : '▶ Run the agent'}
         </button>
         {source && (
           <p className="run-source">
