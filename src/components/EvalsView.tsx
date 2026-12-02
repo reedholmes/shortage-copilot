@@ -16,7 +16,7 @@ export default function EvalsView() {
     <section>
       <div className="page-h">
         <h2>Evals</h2>
-        <p>{SCENARIOS.length} shortages with hand-checked answers, re-run live in your browser.</p>
+        <p>{SCENARIOS.length} shortages with planner-reviewed answers, re-run live in your browser.</p>
       </div>
 
       <div className="tiles three">
