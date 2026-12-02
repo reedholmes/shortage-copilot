@@ -16,6 +16,7 @@ import type { AgentDeps } from './agentHandler'
 import { AgentSession } from './agentTools'
 import type { DraftFn } from './agentTools'
 import type { Env } from './handler'
+import { templateNote } from './note'
 
 const world = worldJson as World
 const ACME = getCustomer('acme_beverage')
@@ -84,6 +85,32 @@ describe('Agent tools', () => {
       if (withTransfers === undefined) expect(r.step.summary, key).not.toContain('suggested transfer')
       else expect(r.step.summary, key).toContain(`2 suggested transfers (not yet approved), ${withTransfers} still wouldn't have enough total stock`)
     }
+  })
+  it('draft_customer_note returns the full email, so the briefing never has to guess what it says', async () => {
+    const s = session()
+    await s.execute('propose_allocation', { sku_id: SKU, reason: 'x' })
+    const target = autoBackordered(s)[0].marketId
+    const r = await s.execute('draft_customer_note', { market_id: target, reason: 'x' })
+    // The fake drafter writes subject "S <state>" and body "B".
+    const state = s.plan.lines.find((l) => l.marketId === target)!.state
+    expect(JSON.parse(r.content)).toEqual({ drafted: true, market: target, subject: `S ${state}`, body: 'B' })
+  })
+  it('never says "lands": tool data, trace text, scripted runs, allocation reasons or template emails', async () => {
+    const lands = /\blands?\b/i
+    for (const c of ['acme_beverage', 'bluestone_spirits'])
+      for (const sku of SHORT_SKUS) {
+        const s = new AgentSession(world, getCustomer(c), sku, async (f, st) => ({ draft: templateNote(f, st), source: 'template' }))
+        const run = await scriptedRun(s, () => {})
+        const seen = [
+          run.summary,
+          ...run.steps.flatMap((st) => [st.reason, st.summary, JSON.stringify(st.note ?? '')]),
+          ...(await Promise.all(['get_inventory', 'get_forecast', 'get_open_orders', 'calc_days_on_hand', 'propose_allocation'].map(async (t) => (await s.execute(t, { sku_id: sku, reason: 'x' })).content))),
+          ...s.plan.lines.flatMap((l) => l.reasons),
+          ...s.plan.transfers.map((t) => t.reason),
+        ]
+        for (const text of seen) expect(text, `${c} ${sku}`).not.toMatch(lands)
+      }
+    expect(JSON.stringify(world.scenarios)).not.toMatch(lands)
   })
   it('the approval queue is the routing code\'s, not something the model can edit', () => {
     const s = session()

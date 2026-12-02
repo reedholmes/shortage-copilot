@@ -298,7 +298,7 @@ function suggestTransfers(accts: Acct[], ctx: SkuContext, settings: Settings): T
           reason:
             `${long.market.state} is long at ${days(long.dohToday)} on hand. ` +
             `${short.market.state} would run out in ${days((baseCases(short) - qty) / short.avgDaily)}, ` +
-            `before the run lands in ${days(ctx.daysToRun)}. ` +
+            `before the next available supply in ${days(ctx.daysToRun)}. ` +
             `Moving ${cs(qty)} still leaves ${long.market.state} covered to the run plus the ${ctx.bufferDays}-day buffer. ` +
             `Arrives in ${settings.transferLeadDays} days.`,
         })
@@ -591,7 +591,7 @@ export function planSku(
     if (a.transferIn) reasons.push(`Receives a ${cs(a.transferIn)} intracompany transfer from another of this distributor's markets (arrives in ${settings.transferLeadDays} days).`)
     if (a.transferIn && a.dohToday < settings.transferLeadDays)
       reasons.push(
-        `Watch: only ${days(a.dohToday)} on hand and the transfer lands in ${settings.transferLeadDays}, so about ${days(settings.transferLeadDays - a.dohToday)} at risk unless stock arrives sooner.`,
+        `Watch: only ${days(a.dohToday)} on hand and the transfer arrives in ${settings.transferLeadDays}, so about ${days(settings.transferLeadDays - a.dohToday)} at risk unless stock arrives sooner.`,
       )
     if (a.transferOut) reasons.push(`Sends a ${cs(a.transferOut)} intracompany transfer to another of this distributor's markets that is short.`)
     }
@@ -656,7 +656,7 @@ export function planSku(
       else reasons.push(`After plan: ${days(coverAfter)} of cover, which reaches the run on ${runDateTxt}.`)
     }
     if (backorderQty > 0)
-      reasons.push(`${cs(backorderQty)} backordered. Expected to ship when the run lands on ${runDateTxt} (about ${days(ctx.daysToRun)} from today).`)
+      reasons.push(`${cs(backorderQty)} backordered. Expected to ship from the next available supply on ${runDateTxt} (about ${days(ctx.daysToRun)} from today).`)
 
     let action: AccountLine['action']
     if (rule === 'DATA ISSUE') action = 'REVIEW'

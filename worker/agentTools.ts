@@ -38,7 +38,7 @@ const skuTool = (name: string, description: string): Anthropic.Beta.BetaTool => 
 })
 
 export const TOOLS: Anthropic.Beta.BetaTool[] = [
-  skuTool('get_inventory', 'Cases on hand to ship now, the next production run, and each distributor market\'s on-hand and in-transit stock. Flags bad inventory data.'),
+  skuTool('get_inventory', 'Cases on hand to ship now, the next available supply, and each distributor market\'s on-hand and in-transit stock. Flags bad inventory data.'),
   skuTool('get_forecast', 'Each market\'s blended daily demand (depletions near term, shipments further out), using the customer\'s forecast settings.'),
   skuTool('get_open_orders', 'Open orders by market and in total, compared with on hand. Tells you whether this is really a shortage.'),
   skuTool('calc_days_on_hand', 'Days on hand today and days of cover until the run for every market, and which markets would run out before the next available supply.'),
@@ -49,7 +49,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'draft_customer_note',
     description:
-      'Drafts the out-of-stock email for one backordered market, in the customer\'s configured tone. Only for markets whose line auto-executes. Call after propose_allocation; at most 2 per run.',
+      'Drafts the out-of-stock email for one backordered market, in the customer\'s configured tone. Only for markets whose line auto-executes. Call after propose_allocation; at most 2 per run. Returns the full email (subject and body).',
     strict: true,
     input_schema: {
       type: 'object',
@@ -140,10 +140,10 @@ export class AgentSession {
       ...(l.dataIssues.length && { data_issue: l.dataIssues.join('; ') }),
     }))
     const summary =
-      `${s.availableNow.toLocaleString()} cs on hand to ship now; next run of ${s.runQty.toLocaleString()} cs lands ${fmtDate(s.runDate)} (${s.daysToRun} days).` +
+      `${s.availableNow.toLocaleString()} cs on hand to ship now; next available supply is ${s.runQty.toLocaleString()} cs on ${fmtDate(s.runDate)} (${s.daysToRun} days).` +
       (bad.length ? ` Data issue in ${bad.map((l) => l.marketId).join(', ')}.` : '')
     return {
-      content: JSON.stringify({ on_hand_to_ship_now: s.availableNow, next_run: { lands: s.runDate, in_days: s.daysToRun, qty: s.runQty }, markets: rows }),
+      content: JSON.stringify({ on_hand_to_ship_now: s.availableNow, next_available_supply: { date: s.runDate, in_days: s.daysToRun, qty: s.runQty }, markets: rows }),
       step: { summary, table: table(['Market', 'Distributor on hand', 'Inbound later'], this.lines().map((l) => [label(l), r0(l.effOnHand), r0(l.inboundBeforeRun)])) },
     }
   }
@@ -293,7 +293,8 @@ export class AgentSession {
     this.notes++
     const { draft, source } = await this.draft(facts, { tone: this.config.customerEmail.tone, signOff: this.config.customerEmail.signOff })
     return {
-      content: JSON.stringify({ drafted: true, market: marketId, subject: draft.subject }),
+      // The full email, so the briefing describes what it actually says rather than guessing.
+      content: JSON.stringify({ drafted: true, market: marketId, subject: draft.subject, body: draft.body }),
       step: {
         ...base,
         summary: `Drafted a ${this.config.customerEmail.tone} note to ${facts.distributor} (${facts.market}): ${facts.backorderedCases} cs backordered until ${facts.nextAvailableSupply}.`,

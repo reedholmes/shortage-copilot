@@ -36,8 +36,10 @@ How to work:
 - After the proposal, draft customer notes for up to 2 backordered markets whose lines auto-execute, choosing the largest backorders. Request both notes in the same turn. Lines in the approval queue get no note until a human decides.
 - Give every tool call a one-sentence reason a planner would understand.
 - When you name a market, use the distributor name and state (for example "Magnolia Coast FL"), never the market id.
+- Say "next available supply" for the next production run, and "if nothing ships or transfers" for the no-plan count.
+- Describe a customer note only from what draft_customer_note returned. Do not guess what an email says.
 
-Finish with a briefing for the planner, under 100 words, plain text without headings or bullet symbols: the situation, what the plan protects, what waits for approval and why, and which notes you drafted.`
+Finish with a briefing for the planner, under 120 words, plain text without headings or bullet symbols: the situation, what the plan protects, which markets still run out before the next available supply (including any that ship their full order; if more than 4, name the 4 with the least cover after the plan and give the total), what waits for approval and why, and which notes you drafted.`
 }
 
 /** Runs the live agent. Emits each step as it completes. Throws if the run can't finish cleanly. */
@@ -124,7 +126,7 @@ export async function scriptedRun(session: AgentSession, emit: (step: TraceStep)
     steps.push(step)
     emit(step)
   }
-  await run('get_inventory', { sku_id: sku, reason: 'Start with what is on hand to ship now and when the next run lands.' })
+  await run('get_inventory', { sku_id: sku, reason: 'Start with what is on hand to ship now and the next available supply.' })
   await run('get_forecast', { sku_id: sku, reason: "Get each market's daily demand so stock can be turned into days of cover." })
   await run('get_open_orders', { sku_id: sku, reason: 'Confirm orders really exceed supply before allocating anything.' })
   await run('calc_days_on_hand', { sku_id: sku, reason: 'Find which markets would run out before the next available supply.' })

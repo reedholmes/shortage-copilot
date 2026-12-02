@@ -135,6 +135,8 @@ export default function AgentRun({ world, customerId, skuId, setSkuId, startOnAr
   }, [startOnArrival])
 
   const queue = final?.routing.queue ?? []
+  const queuedIds = new Set(queue.map((q) => q.id))
+  const stillOut = plan.lines.filter((l) => l.stockoutBeforeRun)
   const decided = queue.filter((q) => decisions[q.id]).length
   const approved = queue.filter((q) => decisions[q.id] === 'approved').length
   const rejected = queue.filter((q) => decisions[q.id] === 'rejected').length
@@ -229,6 +231,24 @@ export default function AgentRun({ world, customerId, skuId, setSkuId, startOnAr
           <div className="card briefing">
             <h3>Briefing</h3>
             <p>{final.summary}</p>
+            {/* Written by code from the plan, so these markets are always listed, whatever the briefing says. */}
+            <p className="still-out">
+              {stillOut.length ? (
+                <>
+                  <strong>Still runs out before the next available supply:</strong>{' '}
+                  {stillOut.map((l, i) => (
+                    <span key={l.marketId}>
+                      {i > 0 && ', '}
+                      {l.distributorName} {l.state}
+                      {queuedIds.has(l.marketId) && ' (awaiting approval)'}
+                    </span>
+                  ))}
+                  .
+                </>
+              ) : (
+                <strong>No market runs out before the next available supply.</strong>
+              )}
+            </p>
             {final.usage && cost !== null && (
               <p className="tiny muted usage">
                 {final.usage.turns} turns · {n(final.usage.inputTokens + final.usage.outputTokens)} tokens · ≈ $

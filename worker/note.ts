@@ -74,7 +74,7 @@ export function templateNote(f: NoteFacts, style: NoteStyle = DEFAULT_STYLE): Dr
       `Hi ${f.distributor} team,\n\n` +
       `We're short on ${f.sku}. Of the ${f.orderedCases} cases you ordered for ${f.market}, ${f.shippingNowCases} ship now and ${f.backorderedCases} are on backorder.` +
       `${transfer}\n\n` +
-      `Our next production run lands on ${f.nextAvailableSupply}, so the backordered cases will wait about ${f.daysOrdersWillSit} days. We'll ship them as soon as it arrives. Sorry for the disruption.\n\n` +
+      `Our next available supply is ${f.nextAvailableSupply}, so the backordered cases will wait about ${f.daysOrdersWillSit} days. We'll ship them as soon as it arrives. Sorry for the disruption.\n\n` +
       `Let us know if you need to reprioritize any of your open orders.\n\n` +
       style.signOff,
     summary: `Notified ${f.distributor} (${f.market}) of ${f.backorderedCases} cs backordered on ${f.sku} until ${f.nextAvailableSupply}.`,
