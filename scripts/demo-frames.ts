@@ -66,7 +66,7 @@ await snap("Same shortage, different customer rules: 2 markets out vs 9. Only a 
 // 6. Evals
 await tab('Evals')
 await top(page)
-await snap('15 hand-checked scenarios run on every change. 15 of 15 pass.', 3200)
+await snap('15 planner-reviewed scenarios check the engine and approval rules. 15 of 15 pass.', 3200)
 
 // 7. Allocation detail
 await tab('Allocation')
